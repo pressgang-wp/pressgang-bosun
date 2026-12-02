@@ -31,9 +31,6 @@ for the conventions this workflow assumes.
   two automatically.
 - ACF: field groups as JSON in `acf-json/`; options pages in
   `config/acf-options.php` (the key is the page slug).
-- Hero field groups (any group that fills a template's hero) set
-  `"position": "acf_after_title"` and `"menu_order": 0`, so editors meet them
-  straight after the title, above the content and other groups.
 - No registration code in `functions.php` — it defines `THEMENAME` only.
 
 ## Phase 3 — Models and menus (only if needed)
