@@ -97,6 +97,78 @@ remain, and preserve editorial order and duplicates policy. A target of three
 may mean "fill to three when possible", not "truncate to three". Do not extract
 separate helpers for counting and merging merely to claim SRP.
 
+## Select published relationship posts with one query
+
+Before:
+
+```php
+$groups = [];
+
+foreach ( (array) $this->get_post()->meta( 'people_groups' ) as $group ) {
+    $people = array_values( array_filter(
+        TimberMapper::to_timber_posts( $group['people'] ?? [] ),
+        static fn ( \Timber\Post $person ): bool => $person->post_status === 'publish'
+    ) );
+
+    if ( $people ) {
+        $groups[] = [
+            'heading' => (string) ( $group['heading'] ?? '' ),
+            'format'  => ( $group['format'] ?? '' ) === 'large' ? 'large' : 'default',
+            'people'  => $people,
+        ];
+    }
+}
+
+return $groups;
+```
+
+After:
+
+```php
+$groups = (array) $this->get_post()->meta( 'people_groups' );
+
+foreach ( $groups as $index => $group ) {
+    $groups[ $index ]['people'] = Quartermaster::posts( 'person' )
+        ->whereInIds( $group['people'] ?: [], allowEmpty: true )
+        ->status( 'publish' )
+        ->orderBy( 'post__in' )
+        ->all()
+        ->toArray();
+}
+
+return $groups;
+```
+
+```twig
+{% for group in people_groups|filter(group => group.people) %}
+```
+
+The query keeps editorial order and excludes drafts that ACF would still return
+to a logged-in editor. `allowEmpty` stops an empty selection from matching every
+person. The heading and format pass through: the field's default and the
+template's `== 'large'` comparison already cover them. Compare rendered output
+before and after; here it was byte-identical.
+
+## Put derived values on the model
+
+A full name assembled from fields belongs on the mapped post class with
+`HandlesDynamicGetters`, not in a snippet or Twig filter:
+
+```php
+protected function get_full_name(): string {
+    return implode( ' ', array_filter( [
+        $this->meta( 'prefix' ),
+        $this->meta( 'first_name' ),
+        $this->meta( 'last_name' ),
+        $this->meta( 'suffix' ),
+    ] ) );
+}
+```
+
+Twig reads `person.full_name`. This is clearer than mapping field names through
+a closure and filtering with another. Unlike that version it no longer trims
+values, and `array_filter` drops a `'0'`; say so when proposing it.
+
 ## Keep a useful guard
 
 ```php

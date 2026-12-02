@@ -61,6 +61,15 @@ unused getters and their now-unreachable queries/helpers together.
 - Check inherited config and the snippets library before writing custom hooks.
   Inspect config merge/replacement semantics before removing explicit entries.
   A parent default is useful only when it expresses the intended behaviour.
+- Prefer a literal list to `array_map`/`array_filter` closures when the inputs
+  are a few fixed fields: `implode( ' ', array_filter( [ $a, $b, $c ] ) )`
+  reads at a glance. Update rows by index rather than `foreach` by reference.
+  Name the small semantic shifts such rewrites bring (trimming dropped, a
+  falsy `'0'` now filtered) instead of calling them equivalent.
+- Do not re-validate what an ACF field definition already guarantees: a
+  choice or button group with a default needs no PHP whitelist, and a text
+  value needs no string cast for Twig. Pass rows through and let the template
+  compare (`group.format == 'large'`) or skip empty items with `|filter`.
 - Keep PHPDoc useful: return shapes, input meanings and non-obvious constraints.
   Remove session history and comments that paraphrase a statement. Retain parent
   configuration documentation where that is the project's convention.
@@ -112,6 +121,15 @@ Timber PostQuery caches its pagination object; do not duplicate that cache.
 Remove unused pagination for unpaged listings. Keep collection caches needed by
 other PHP getters, even when pagination moves to Twig.
 
+ACF relationship and post object values are not published-only. The field's
+post status setting filters the admin picker; formatting removes only posts the
+current user cannot read, so logged-in editors still receive drafts. A
+published-only rule needs a status constraint. When a selection also needs
+status or order constraints, one query reads better than mapping each ID and
+filtering afterwards: `whereInIds( $ids ?: [], allowEmpty: true )->status(
+'publish' )->orderBy( 'post__in' )`. Empty ACF selections arrive as `''` or
+`false`, and `(array) ''` is `['']`, so normalise with `?: []`.
+
 Use Timber factories and registered class maps to construct models; PHP casts
 cannot convert WordPress objects to Timber models. Keep normalization helpers
 when they preserve empty values, remove missing objects or produce the required
@@ -120,7 +138,8 @@ such a helper. Use models/dynamic getters for cohesive post-specific behaviour
 when supported by the project, not as a blanket relocation of controller code.
 
 Read [examples](references/examples.md) when considering cache guards,
-constructor-only controllers, search bindings or relationship conversion.
+constructor-only controllers, search bindings, relationship conversion or
+model getters.
 
 ## Apply and verify
 
