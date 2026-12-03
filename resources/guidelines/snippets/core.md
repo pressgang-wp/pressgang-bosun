@@ -11,4 +11,7 @@ enabled per theme in `config/snippets.php` (class => constructor args).
   (`vendor/pressgang-wp/pressgang-snippets/src/Snippets/`) for a 1:1
   equivalent and prefer it.
 - Custom theme snippets implement `PressGang\Snippets\SnippetInterface`,
-  register all hooks in the constructor, and do one thing.
+  register all hooks in the constructor, and do one thing. Where the parent
+  theme has `src/Attributes/Action.php`, a new snippet can instead declare
+  each hook on the public method it calls with `#[Action]` / `#[Filter]`
+  (`PressGang\Attributes\*`); leave existing constructor registration alone.
