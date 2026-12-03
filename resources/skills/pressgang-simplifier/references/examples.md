@@ -169,6 +169,21 @@ Twig reads `person.full_name`. This is clearer than mapping field names through
 a closure and filtering with another. Unlike that version it no longer trims
 values, and `array_filter` drops a `'0'`; say so when proposing it.
 
+Where the parent theme has `src/Attributes/Memoize.php`, a getter that runs a
+query can drop its own cache property:
+
+```php
+#[Memoize]
+protected function get_workstreams(): PostQuery {
+    return Quartermaster::posts( 'workstream' )
+        ->whereMeta( 'theme', $this->ID )
+        ->timber();
+}
+```
+
+`theme.workstreams` is then computed once per instance. Keep the `??=` version
+if anything calls `get_workstreams()` directly, since that call is not cached.
+
 ## Keep a useful guard
 
 ```php

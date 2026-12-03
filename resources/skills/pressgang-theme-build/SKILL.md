@@ -38,6 +38,9 @@ for the conventions this workflow assumes.
 - Content models extending `Timber\Post` / `Timber\Term` go in
   `src/Models/`, registered in `config/timber-class-map.php`. Computed
   properties use the parent theme's `PressGang\Traits\HandlesDynamicGetters`.
+  Where the parent theme has `src/Attributes/Memoize.php`, mark a getter that
+  runs a query `#[Memoize]`: it must take no parameters, and only property and
+  `meta()` reads are cached, not a direct `get_x()` call.
 - Menu classes (`Timber\MenuItem` subclasses, menu builders) go in
   `src/Menu/`, registered via the `Theme\MenuItemClassMap` library snippet.
 
@@ -55,9 +58,13 @@ needed rather than changing content assignments to match a class rename.
   (`EventController`), subject for taxonomies (`EventTypeController`),
   `{Slug}Controller` for page templates (`ContactPageController`).
   With template routing enabled these names ARE the routing — no stubs.
-- Declare each controller's template contract in a documented
-  `$context_getters` manifest; implement one getter per key with
-  `??=` caching.
+- Declare each controller's template contract explicitly. Where the parent
+  theme has `src/Attributes/Context.php`, mark each published getter
+  `#[Context]` (`get_news()` becomes `news`; `#[Context( 'key' )]` renames
+  it), on its own line after the doc block. On an older parent theme, or in a
+  controller that already has one, use the documented `$context_getters`
+  manifest; it stays supported and wins on a key clash. Implement one getter
+  per key with `??=` caching.
 - Shared base queries live in `src/Traits/` as `Has{Domain}` traits
   returning Quartermaster builders (e.g. `HasEvents::upcoming_events()`);
   controllers compose them with their own limits/filters/terminals.
@@ -71,15 +78,24 @@ needed rather than changing content assignments to match a class rename.
   partials under `views/partials/`.
 - Port markup faithfully from the pattern library where one exists. Twig is
   presentation only.
-- Register any Twig functions via an extension manager in
-  `src/TwigExtensions/` listed in `config/twig-extensions.php` — never
-  `add_filter('timber/twig', ...)` in a controller.
+- Register any Twig functions via a class in `src/TwigExtensions/` listed in
+  `config/twig-extensions.php` — never `add_filter('timber/twig', ...)` in a
+  controller. Where the parent theme has
+  `src/TwigExtensions/AttributeExtensionRegistrar.php`, write a plain class
+  whose public methods carry Twig's `#[AsTwigFunction( 'name' )]`,
+  `#[AsTwigFilter]` or `#[AsTwigTest]`. Implement
+  `TwigExtensionManagerInterface` for globals, for callables that are not
+  methods of the class, and on an older parent theme.
 
 ## Phase 6 — Behaviour
 
 - Check the snippets library before writing hooks; enable via
-  `config/snippets.php`. Custom snippets implement `SnippetInterface`, hooks
-  registered in the constructor, one concern each.
+  `config/snippets.php`. Custom snippets implement `SnippetInterface`, one
+  concern each. Where the parent theme has `src/Attributes/Action.php`,
+  declare each hook on the public method it calls (`#[Action( 'init' )]`,
+  `#[Filter( 'query_vars', priority: 20 )]`); the accepted-argument count
+  comes from the method's parameters. Register in the constructor on an older
+  parent theme and for hook names built at runtime; never both for one method.
 - Custom URLs go in `config/routes.php` — a template name, or a
   `RouteHandlerInterface` class when the route needs logic (build its query
   args with Quartermaster's `->toArgs()`).

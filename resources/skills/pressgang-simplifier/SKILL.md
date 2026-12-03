@@ -37,8 +37,8 @@ unused getters and their now-unreachable queries/helpers together.
   `??=` already provides the same lazy evaluation. Keep guards that prevent
   unsafe work or avoid nesting a substantial branch. Do not force one return
   with a result variable, nested ternaries or a larger method.
-- Do not add a cache to every getter. A manifest invokes each entry once per
-  application; inspect cross-getter calls and repeated rendering before removing
+- Do not add a cache to every getter. A manifest entry or `#[Context]` getter
+  is invoked once per application; inspect cross-getter calls and repeated rendering before removing
   caches. Retain caching for reused queries or expensive enrichment. A one-use
   getter/resolver pair can usually be one method.
 - Choose short names that describe the result. Remove arguments already supplied
@@ -70,6 +70,18 @@ unused getters and their now-unreachable queries/helpers together.
   choice or button group with a default needs no PHP whitelist, and a text
   value needs no string cast for Twig. Pass rows through and let the template
   compare (`group.format == 'large'`) or skip empty items with `|filter`.
+- Attribute and older forms are both supported: `#[Context]` beside a
+  `$context_getters` manifest, `#[Action]` / `#[Filter]` beside constructor
+  `add_action()` calls, Twig's `#[AsTwigFunction]` beside
+  `TwigExtensionManagerInterface`. Do not convert one to the other as cleanup,
+  and confirm the installed parent theme has the attribute (`src/Attributes/`)
+  before suggesting it. Within code already being changed, never leave one
+  method published or hooked both ways.
+- When a conversion to hook attributes is requested, compare each
+  registration's accepted-argument count with the method's parameter count:
+  the attribute derives it from the signature, so `add_filter( $h, $cb, 10, 1 )`
+  on a two-parameter method needs `accepted_args: 1` to behave the same. Hook
+  names built at runtime stay as `add_action()` / `add_filter()`.
 - Keep PHPDoc useful: return shapes, input meanings and non-obvious constraints.
   Remove session history and comments that paraphrase a statement. Retain parent
   configuration documentation where that is the project's convention.
@@ -129,6 +141,16 @@ status or order constraints, one query reads better than mapping each ID and
 filtering afterwards: `whereInIds( $ids ?: [], allowEmpty: true )->status(
 'publish' )->orderBy( 'post__in' )`. Empty ACF selections arrive as `''` or
 `false`, and `(array) ''` is `['']`, so normalise with `?: []`.
+
+Where the parent theme has `src/Attributes/Memoize.php`, a model getter's
+hand-written `$this->x ??= ...` cache can become `#[Memoize]` only when the
+getter takes no parameters and every caller reads it as a property or through
+`meta()`. A direct `get_x()` call bypasses the memo, and the attribute does
+not apply to controller getters; keep `??=` in both cases. The same trait
+version lets `get_x()` read `$this->meta( 'x' )` without recursing, so a
+`parent::meta( 'x' )` call or a method named without `get_` to avoid that is
+no longer required. Renaming such a method changes its PHP callers; treat it
+as an API change, not a tidy-up.
 
 Use Timber factories and registered class maps to construct models; PHP casts
 cannot convert WordPress objects to Timber models. Keep normalization helpers
